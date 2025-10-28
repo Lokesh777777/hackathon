@@ -1,0 +1,101 @@
+i want to create a  rag model and use the given pdfs to build this model by using gemini api key. create complete backend project using fastapi. for rag u should use chunk, vector db and i will give the other pdfs later
+
+these expected outcomes:
+API Request & Response Structure
+Method: POST
+
+URL: The “submission_url” you provide when submitting a job
+
+Request Body (JSON):
+
+{
+  "query": "string (required)",
+  "top_k": "integer (required)"
+}
+Response Body (JSON):
+
+{
+  "answer": "string (required)",
+  "contexts": ["string", "..."] 
+}
+
+Request Details: How the Evaluator Calls Your Endpoint
+The evaluator posts JSON to your endpoint:
+
+{
+  "query": "user question",
+  "top_k": 5
+}
+Headers: Content-Type: application/json
+
+Timeout: 60 seconds per request
+
+Response Details: Expected JSON Shape & Content Rules
+Status: 200 OK for successful answers
+
+{
+  "answer": "Your concise answer",
+  "contexts": ["Snippet 1", "Snippet 2"]
+}
+
+Reference Implementation Examples: Python FastAPI & Node.js Express
+Python (FastAPI)
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+from typing import List
+
+app = FastAPI()
+
+class QueryRequest(BaseModel):
+    query: str
+    top_k: int | None = 5
+
+class QueryResponse(BaseModel):
+    answer: str
+    contexts: List[str]
+
+@app.post("/query", response_model=QueryResponse)
+def query_route(req: QueryRequest):
+    contexts = ["Snippet 1", "Snippet 2"][: max(0, req.top_k or 0)]
+    answer = "Your concise answer here."
+    return QueryResponse(answer=answer, contexts=contexts)
+
+  Scoring Guidelines: How the Evaluator Computes Metrics
+Answer Relevancy: 30%
+Answer Correctness: 30%
+Context Relevance: 25%
+Faithfulness: 15%
+Tips:
+
+Return concise, correct answers
+Provide high-quality, directly relevant context snippets
+Use top_k to limit contexts (3–5 is ideal)
+
+Operational Notes: Endpoint Requirements & Best Practices
+Endpoint must be publicly accessible
+Evaluator sends one question per request, 60s timeout
+Non-200 responses or missing answer mark the sample invalid
+contexts can be empty, but quality affects scoring
+
+Integration Checklist: Things to Verify Before Submitting
+POST route accepting application/json
+Request shape: { "query": string, "top_k": number }
+Response shape: { "answer": string, "contexts": string[] }
+200 status on success
+Respond within 60 seconds
+Contexts are plain strings, short and relevant
+
+Example cURL Request & Expected Response
+curl -X POST https://your-host/query \
+  -H "Content-Type: application/json" \
+  -d '{"query":"When to give Tdap booster?", "top_k":3}'
+
+Response:
+{
+  "answer": "Tdap booster is recommended once every 10 years in adulthood.",
+  "contexts": [
+    "Adults should receive a Td or Tdap booster every 10 years.",
+    "A single Tdap dose is recommended in adulthood, with Td or Tdap thereafter."
+  ]
+}
